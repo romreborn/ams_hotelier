@@ -13,7 +13,7 @@ _Loose thoughts, not yet committed to._
 ## Active plans
 _What we're working toward now. Use `- [ ]` / `- [x]` checklists._
 
-- [ ] MVP AMS Hotelier: follow the phases in `TASKS.md` (Phase 0 foundation, then Room Master, Reservation, Front Desk, Housekeeping, pilot readiness). Lock decisions D-01 to D-09 before the first migration.
+- [ ] MVP AMS Hotelier: follow the phases in `TASKS.md` (Phase 0 foundation, then Room Master, Reservation, Front Desk, Housekeeping, pilot readiness). D-01 to D-07 and D-09 are locked. Next: D-08, design Database Design 01 one entity at a time. PRDs for Guest Profile, Rate Plan, Finance, Engineering come later in stages (D-07).
 
 ## Next
 _Queued, but not started._

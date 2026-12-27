@@ -476,6 +476,9 @@ Entitas konseptual: - `housekeeping_tasks` -
 `housekeeping_inspections` - `housekeeping_discrepancies` -
 `housekeeping_lost_found_items` - `housekeeping_task_events`
 
+Audit trail (HK-16) disimpan di tabel generik `audit_logs` dengan
+`module = 'HOUSEKEEPING'`.
+
 ### Contoh field `housekeeping_tasks`
 
 -   `id`

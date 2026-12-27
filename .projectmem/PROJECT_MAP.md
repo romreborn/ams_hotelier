@@ -5,7 +5,8 @@ AMS Hotelier: offline-first hotel operations platform. One local server per hote
 
 ## Structure
 - `PRD/` — product requirements (Indonesian). PRD 01 Room Master, PRD 02 Reservation, PRD 03 Front Desk, PRD 04 Housekeeping, Database Design 02 (Room Type, Facilities, Amenities).
-- `TASKS.md` — MVP task breakdown by phase, plus open decisions D-01 to D-09.
+- `TASKS.md` — MVP task breakdown by phase, plus locked decisions D-01 to D-09.
+- `DECISIONS.md` — default answers to PRD pilot questions (D-09).
 - No source code yet.
 
 ## Relationships

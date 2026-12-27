@@ -503,7 +503,7 @@ Stay Status. - Notes / Alerts. - Action.
 
 Entitas konseptual: - `guest_stays` - `stay_room_assignments` -
 `frontdesk_shifts` - `frontdesk_handover_notes` -
-`frontdesk_activity_logs` - `guest_registration_records` (sesuai
+`audit_logs` (generik, `module = 'FRONTDESK'`) - `guest_registration_records` (sesuai
 kebijakan privasi) - `checkout_records`
 
 Data check-in harus mengacu pada reservation yang relevan atau walk-in
@@ -537,6 +537,10 @@ status yang saling bertentangan antara Reservation dan Front Desk.
 -   `assigned_by`
 -   `released_at`
 -   `release_reason`
+
+`stay_room_assignments` adalah satu-satunya sumber room assignment,
+termasuk pre-assignment sebelum check-in. Saat pre-assignment,
+`guest_stays` dibuat dengan status `EXPECTED`.
 
 Skema final harus ditinjau bersama database design dan PRD Reservation
 agar tidak terjadi duplikasi data.

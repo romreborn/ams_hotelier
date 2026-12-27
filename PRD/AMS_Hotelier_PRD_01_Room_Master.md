@@ -94,15 +94,16 @@ diterapkan.
 
 ### 5.1 Hierarki properti
 
-`Hotel → Building → Floor → Room`
+`Property → Building → Floor → Room`
 
-Hotel dapat memiliki satu atau beberapa gedung. Setiap gedung dapat
+Property (hotel) disimpan di tabel `properties`, dan data turunannya
+memakai `property_id`. Property dapat memiliki satu atau beberapa gedung. Setiap gedung dapat
 memiliki beberapa lantai. Setiap kamar harus terhubung ke satu lantai
 dan satu room type.
 
 ### 5.2 Data utama
 
-**Hotel** - Nama properti - Kode properti - Alamat - Zona waktu - Mata
+**Property** - Nama properti - Kode properti - Alamat - Zona waktu - Mata
 uang - Status aktif
 
 **Building** - Nama/kode gedung - Keterangan - Status aktif
@@ -110,7 +111,8 @@ uang - Status aktif
 **Floor** - Nama/nomor lantai - Gedung - Urutan tampilan - Status aktif
 
 **Room Type** - Kode tipe kamar - Nama tipe kamar - Deskripsi -
-Kapasitas standar - Kapasitas maksimum - Jumlah bed dan konfigurasi
+Maksimum dewasa (`max_adults`) - Maksimum anak (`max_children`) -
+Kapasitas maksimum (`max_occupancy`) - Jumlah bed dan konfigurasi
 bed - Luas kamar (opsional) - Fasilitas/amenities (opsional) - Status
 aktif
 
@@ -130,12 +132,15 @@ dimensi status terpisah agar kondisi tidak saling bertabrakan.
   Occupancy               Vacant, Occupied        Apakah kamar sedang
                                                   ditempati
 
-  Housekeeping            Dirty, Cleaning, Clean, Kondisi kebersihan
-                          Inspected               
+  Housekeeping            Lihat daftar di bawah   Kondisi kebersihan
 
   Maintenance             Normal, Out of Service, Kondisi teknis dan
                           Out of Order            kelayakan jual
   -----------------------------------------------------------------------
+
+Nilai status housekeeping mengikuti PRD 04 §5.1: `DIRTY`, `ASSIGNED`,
+`CLEANING`, `CLEAN`, `INSPECTION_PENDING`, `INSPECTED`,
+`RE_CLEAN_REQUIRED`, dan `ON_HOLD`.
 
 Status ketersediaan untuk dijual sebaiknya dihitung dari beberapa
 dimensi tersebut serta reservasi aktif, bukan diedit bebas oleh
@@ -173,8 +178,8 @@ tanggal yang dipilih.
 
 -   Pengguna dapat mengelola tipe kamar.
 -   Kode tipe kamar unik dalam satu hotel.
--   Kapasitas standar minimal satu orang.
--   Kapasitas maksimum tidak boleh lebih kecil dari kapasitas standar.
+-   Kapasitas maksimum (`max_occupancy`) minimal satu orang.
+-   `max_occupancy` tidak boleh lebih kecil dari `max_adults`.
 -   Tipe kamar yang telah digunakan oleh kamar tidak dapat dihapus
     permanen; hanya dapat dinonaktifkan.
 

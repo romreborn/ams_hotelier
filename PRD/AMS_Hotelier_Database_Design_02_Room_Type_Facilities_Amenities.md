@@ -73,8 +73,8 @@ erDiagram
     PROPERTIES ||--o{ PROPERTY_FACILITIES : provides
     FACILITY_CATALOG ||--o{ PROPERTY_FACILITIES : referenced
 
-    ROOM_TYPES ||--o{ RESERVATION_ROOMS : booked_as
-    ROOMS ||--o{ RESERVATION_ROOMS : assigned
+    ROOM_TYPES ||--o{ RESERVATION_ITEMS : booked_as
+    ROOMS ||--o{ STAY_ROOM_ASSIGNMENTS : assigned
 ```
 
 ------------------------------------------------------------------------
@@ -393,24 +393,24 @@ internal notes, status kerusakan internal, atau data operasional.
 
 ## 11. API yang nantinya diperlukan
 
--   `GET /room-types`
--   `POST /room-types`
--   `GET /room-types/{id}`
--   `PATCH /room-types/{id}`
--   `GET /room-types/{id}/facilities`
--   `PUT /room-types/{id}/facilities`
--   `GET /room-types/{id}/amenity-rules`
--   `PUT /room-types/{id}/amenity-rules`
--   `GET /facility-catalog`
--   `POST /facility-catalog`
--   `GET /property-facilities`
--   `PUT /property-facilities`
--   `GET /amenity-catalog`
--   `POST /amenity-catalog`
--   `GET /rooms/{id}/facility-overrides`
--   `PUT /rooms/{id}/facility-overrides`
--   `GET /rooms/{id}/amenity-overrides`
--   `PUT /rooms/{id}/amenity-overrides`
+-   `GET /api/v1/room-types`
+-   `POST /api/v1/room-types`
+-   `GET /api/v1/room-types/{id}`
+-   `PATCH /api/v1/room-types/{id}`
+-   `GET /api/v1/room-types/{id}/facilities`
+-   `PUT /api/v1/room-types/{id}/facilities`
+-   `GET /api/v1/room-types/{id}/amenity-rules`
+-   `PUT /api/v1/room-types/{id}/amenity-rules`
+-   `GET /api/v1/facility-catalog`
+-   `POST /api/v1/facility-catalog`
+-   `GET /api/v1/property-facilities`
+-   `PUT /api/v1/property-facilities`
+-   `GET /api/v1/amenity-catalog`
+-   `POST /api/v1/amenity-catalog`
+-   `GET /api/v1/rooms/{id}/facility-overrides`
+-   `PUT /api/v1/rooms/{id}/facility-overrides`
+-   `GET /api/v1/rooms/{id}/amenity-overrides`
+-   `PUT /api/v1/rooms/{id}/amenity-overrides`
 
 Semua perubahan konfigurasi perlu RBAC dan audit log. Endpoint `PUT`
 harus mendukung optimistic concurrency menggunakan `version` atau

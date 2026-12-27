@@ -459,16 +459,10 @@ Entitas utama yang disarankan:
 -   `currency`
 -   `created_at`
 
-### `reservation_room_assignments`
+### Room assignment
 
--   `id`
--   `reservation_item_id`
--   `room_id`
--   `assignment_start`
--   `assignment_end`
--   `assignment_status`
--   `assigned_by`
--   `created_at`
+Assignment kamar disimpan di tabel `stay_room_assignments` (PRD 03
+§10). Reservation tidak memiliki tabel assignment sendiri.
 
 ### `reservation_guests`
 
@@ -500,17 +494,10 @@ Entitas utama yang disarankan:
 -   `changed_by`
 -   `changed_at`
 
-### `reservation_audit_logs`
+### Audit
 
--   `id`
--   `entity_type`
--   `entity_id`
--   `action`
--   `before_data`
--   `after_data`
--   `reason`
--   `actor_id`
--   `created_at`
+Audit disimpan di tabel generik `audit_logs` dengan
+`module = 'RESERVATION'`.
 
 **Catatan:** model final harus ditinjau bersama database design. Semua
 tabel transaksi perlu foreign key, index yang sesuai, dan strategi soft

@@ -17,42 +17,31 @@ jika acceptance criteria dan test scenarios di PRD terkait lulus.
 - Local server adalah satu-satunya sumber kebenaran. Client tidak
   menyimpan transaksi final secara lokal.
 
-## Keputusan yang harus dikunci sebelum coding
+## Keputusan yang sudah dikunci
 
-PRD saat ini memiliki beberapa ketidakcocokan. Selesaikan item ini
-sebelum migration pertama dibuat.
+Diputuskan 27 Desember 2026.
 
-- [ ] **D-01 Nama entitas hotel.** PRD 01 memakai `Hotel`, sedangkan
-      DB Design 02 memakai tabel `properties` dan `property_id`.
-- [ ] **D-02 Kapasitas room type.** PRD 01 RM-04 memakai kapasitas
-      standar dan maksimum. DB Design 02 §4 memakai `max_adults`,
-      `max_children`, dan `max_occupancy` tanpa kapasitas standar.
-- [ ] **D-03 Enum status housekeeping.** PRD 01 §5.3 punya 4 nilai.
-      PRD 04 §5.1 punya 8 nilai, termasuk `ASSIGNED`,
-      `INSPECTION_PENDING`, `RE_CLEAN_REQUIRED`, dan `ON_HOLD`.
-- [ ] **D-04 Tabel room assignment.** Ada tiga nama untuk konsep yang
-      sama: `reservation_room_assignments` (PRD 02),
-      `stay_room_assignments` (PRD 03), dan `RESERVATION_ROOMS`
-      (DB Design 02). Pilih satu sumber data.
-- [ ] **D-05 Audit trail.** Tentukan satu tabel `audit_logs` generik atau
-      tabel per modul (`reservation_audit_logs`,
-      `frontdesk_activity_logs`, `housekeeping_task_events`).
-- [ ] **D-06 Prefix API.** DB Design 02 §11 tidak memakai `/api/v1`,
-      sedangkan PRD lain memakainya.
-- [ ] **D-07 Modul tanpa PRD.** Guest Profile, Rate Plan, Finance/Folio,
-      dan Engineering/Work Order sudah direferensikan, tetapi belum
-      punya PRD. Tentukan versi minimum untuk MVP.
-- [ ] **D-08 Database Design 01.** DB Design 02 merujuk ke entitas inti
-      (hotel, building, floor, room) yang belum didesain.
-- [ ] **D-09 Pertanyaan pilot.** Jawab pertanyaan terbuka di PRD 01 §13,
-      PRD 02 §17, PRD 03 §17, PRD 04 §17, dan DB Design 02 §13.
+- [x] **D-01** Entitas hotel memakai tabel `properties` dan kolom
+      `property_id`, supaya mudah diperluas.
+- [x] **D-02** Kapasitas room type mengikuti DB Design 02:
+      `max_adults`, `max_children`, `max_occupancy`.
+- [x] **D-03** Status housekeeping mengikuti PRD 04 §5.1 (8 nilai).
+- [x] **D-04** Room assignment memakai `stay_room_assignments` (PRD 03).
+- [x] **D-05** Satu tabel `audit_logs` generik dengan kolom `module`
+      untuk filter per fungsi.
+- [x] **D-06** Semua endpoint memakai prefix `/api/v1`.
+- [x] **D-07** Modul tanpa PRD disusun bertahap. Sementara kerjakan PRD
+      yang sudah ada.
+- [ ] **D-08** Database Design 01 didesain satu per satu.
+- [x] **D-09** Pertanyaan pilot dijawab dengan asumsi default di
+      [DECISIONS.md](DECISIONS.md). Validasi ulang dengan hotel pilot.
 
 ## Fase 0: Fondasi
 
 - [ ] **T0-01** Tulis PRD-05 System Architecture: desktop, local server,
       database, LAN realtime, event processing, backup, dan security.
-- [ ] **T0-02** Tulis Database Design 01 (Core Entities) dan selesaikan
-      D-01 sampai D-06.
+- [ ] **T0-02** Tulis Database Design 01 (Core Entities) satu per satu
+      (D-08), mengikuti D-01 sampai D-05.
 - [ ] **T0-03** Siapkan struktur repo: local server, desktop client, dan
       migration database.
 - [ ] **T0-04** Siapkan PostgreSQL lokal dan migration tool.
@@ -60,7 +49,7 @@ sebelum migration pertama dibuat.
       timeout.
 - [ ] **T0-06** RBAC dengan permission per aksi yang dicek di server.
       Seed permission dari PRD 02 §4, PRD 03 §4, dan PRD 04 §4.
-- [ ] **T0-07** Audit trail: pengguna, role, waktu server, workstation,
+- [ ] **T0-07** Audit trail di tabel `audit_logs` (kolom `module`): pengguna, role, waktu server, workstation,
       nilai sebelum dan sesudah, serta alasan. Audit tidak dapat diedit
       atau dihapus dari UI.
 - [ ] **T0-08** Standar API: error code konsisten, optimistic
@@ -124,7 +113,8 @@ sebelum migration pertama dibuat.
 - [ ] **T2-09** No-show dengan grace period yang dapat dikonfigurasi
       (RSV-07).
 - [ ] **T2-10** Room assignment (§7.4).
-- [ ] **T2-11** (Jika pilot butuh) Group reservation dasar (RSV-09).
+- [ ] **T2-11** (Ditunda, lihat DECISIONS.md) Group reservation dasar
+      (RSV-09).
 - [ ] **T2-12** Reservation list, calendar, laporan, serta arrival dan
       departure board (RSV-10, RSV-11, §9).
 - [ ] **T2-13** Status history dan audit trail (RSV-12).
@@ -151,7 +141,7 @@ skenario dua client memesan unit terakhir secara bersamaan.
       housekeeping menjadi Dirty, dan event checkout dikirim ke
       Housekeeping.
 - [ ] **T3-11** Early check-in dan late checkout (FD-12).
-- [ ] **T3-12** (Jika pilot butuh) Shift dan handover (FD-14).
+- [ ] **T3-12** Shift dan handover dasar (FD-14).
 - [ ] **T3-13** Template cetak dokumen (FD-15).
 - [ ] **T3-14** Audit dan activity history (FD-16).
 
@@ -173,7 +163,7 @@ skenario dua client memesan unit terakhir secara bersamaan.
       (HK-09, HK-10).
 - [ ] **T4-09** (Jika pilot butuh) Lost and found (HK-11).
 - [ ] **T4-10** Linen dan amenities dasar (HK-12).
-- [ ] **T4-11** Jadwal stayover dan turndown (HK-13).
+- [ ] **T4-11** Jadwal stayover harian (HK-13). Turndown ditunda.
 - [ ] **T4-12** Laporan produktivitas dan audit trail (HK-15, HK-16).
 
 **Selesai jika:** PRD 04 §14 dan test scenarios §15 lulus.
