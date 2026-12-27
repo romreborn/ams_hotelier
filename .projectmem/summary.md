@@ -19,6 +19,7 @@ AMS Hotelier: offline-first hotel operations platform. One local server per hote
 - D-09: PRD pilot questions use default assumptions in DECISIONS.md until validated with a pilot hotel. [DECISIONS.md]
 - PRD 05 stack approved: Tauri + React + TypeScript client; Rust axum + sqlx server; PostgreSQL 17; WebSocket notifications; LAN TLS; Argon2id; daily pg_dump with 14-day retention default. [PRD/AMS_Hotelier_PRD_05_System_Architecture.md]
 - rooms design approved: new rooms start DIRTY; room_number stored uppercase/trimmed, unique per property; optional capacity_override; only one maintenance period per room (scheduling belongs to Engineering later). [PRD/AMS_Hotelier_Database_Design_01_Core_Entities.md]
+- Auth design approved: users are global (unique lowercase username), roles belong to a property, permission codes seeded by migration (room.*, admin.*, audit.view added), server-side sessions store token hash, login lockout fields. [PRD/AMS_Hotelier_Database_Design_01_Core_Entities.md]
 
 ## Notes
 - Initial commit
@@ -28,15 +29,16 @@ AMS Hotelier: offline-first hotel operations platform. One local server per hote
 - Rust 1.101 (msvc) and VS 2022 Build Tools installed on 2026-12-27; this supersedes the earlier note that Rust was missing. Shells opened before the install need ~/.cargo/bin added to PATH.
 - gotcha: sqlx migration checksums are byte-based; Windows autocrlf would break them, so .gitattributes forces eol=lf on server/migrations/*.sql.
 - New feature: Add architecture PRD, core entity design, and project skeleton [desktop/index.html]
+- New feature: Add floors, room_types, and rooms design and migrations [server/migrations/0003_floors.sql]
 
 ## Key files
 - `PRD/`
-- `README.md`
-- `TASKS.md`
-- `PRD/AMS_Hotelier_PRD_05_System_Architecture.md`
 - `PRD/AMS_Hotelier_Database_Design_01_Core_Entities.md`
-- `PRD/AMS_Hotelier_PRD_03_Front_Desk_Management.md`
+- `TASKS.md`
+- `README.md`
 - `PRD/AMS_Hotelier_Database_Design_02_Room_Type_Facilities_Amenities.md`
+- `PRD/AMS_Hotelier_PRD_05_System_Architecture.md`
+- `PRD/AMS_Hotelier_PRD_03_Front_Desk_Management.md`
 - `PRD/AMS_Hotelier_PRD_02_Reservation_Management.md`
 - `PRD/AMS_Hotelier_PRD_01_Room_Master.md`
 - `PRD/AMS_Hotelier_PRD_04_Housekeeping_Management.md`
@@ -47,6 +49,9 @@ AMS Hotelier: offline-first hotel operations platform. One local server per hote
 - `desktop/package-lock.json`
 - `desktop/.gitignore`
 - `desktop/README.md`
+- `server/migrations/0005_rooms.sql`
+- `server/migrations/0004_room_types.sql`
+- `server/migrations/0003_floors.sql`
 
 ## Open questions
 - None logged yet.

@@ -3,7 +3,7 @@
 **Versi:** 0.1 --- Draft\
 **Tanggal:** 27 Desember 2026\
 **Database:** PostgreSQL 17\
-**Status:** Didesain satu entitas per satu. `properties`, `buildings`, `floors`, dan `rooms` disetujui.
+**Status:** Didesain satu entitas per satu. `properties`, `buildings`, `floors`, dan `rooms` disetujui. User, role, dan permission disetujui.
 
 Urutan: `properties`, `buildings`, `floors`, `rooms`, lalu user, role,
 permission, dan `audit_logs`. `room_types` ada di Database Design 02.
@@ -178,3 +178,81 @@ Catatan:
 - Server, bukan database, yang menjaga transisi status, permission, dan
   larangan mengaktifkan kamar saat gedung, lantai, atau room type
   nonaktif.
+
+------------------------------------------------------------------------
+
+## 5. User, role, dan permission
+
+Hak akses berbasis permission, bukan nama role (PRD 01 §4). User tidak
+terikat ke satu property. Role milik satu property, sehingga satu user
+dapat memiliki role di beberapa property.
+
+``` sql
+CREATE TABLE users (
+    id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    username           VARCHAR(50)  NOT NULL UNIQUE
+                       CHECK (username <> ''
+                              AND username = lower(btrim(username))),
+    full_name          VARCHAR(150) NOT NULL,
+    password_hash      TEXT         NOT NULL,
+    failed_login_count SMALLINT     NOT NULL DEFAULT 0,
+    locked_until       TIMESTAMPTZ,
+    is_active          BOOLEAN      NOT NULL DEFAULT true,
+    created_at         TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    updated_at         TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    version            BIGINT       NOT NULL DEFAULT 1
+);
+
+CREATE TABLE permissions (
+    code        VARCHAR(60) PRIMARY KEY,
+    module      VARCHAR(30) NOT NULL,
+    description TEXT        NOT NULL
+);
+
+CREATE TABLE roles (
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    property_id UUID         NOT NULL REFERENCES properties (id),
+    code        VARCHAR(40)  NOT NULL,
+    name        VARCHAR(100) NOT NULL,
+    is_active   BOOLEAN      NOT NULL DEFAULT true,
+    created_at  TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    updated_at  TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    version     BIGINT       NOT NULL DEFAULT 1,
+    UNIQUE (property_id, code)
+);
+
+CREATE TABLE role_permissions (
+    role_id         UUID        NOT NULL REFERENCES roles (id),
+    permission_code VARCHAR(60) NOT NULL REFERENCES permissions (code),
+    PRIMARY KEY (role_id, permission_code)
+);
+
+CREATE TABLE user_roles (
+    user_id UUID NOT NULL REFERENCES users (id),
+    role_id UUID NOT NULL REFERENCES roles (id),
+    PRIMARY KEY (user_id, role_id)
+);
+
+CREATE TABLE sessions (
+    id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id      UUID        NOT NULL REFERENCES users (id),
+    token_hash   BYTEA       NOT NULL UNIQUE,
+    workstation  VARCHAR(100),
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    last_seen_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    expires_at   TIMESTAMPTZ NOT NULL,
+    revoked_at   TIMESTAMPTZ,
+    CHECK (expires_at > created_at)
+);
+```
+
+Catatan:
+
+- `password_hash` berisi hash Argon2id. Password asli tidak disimpan.
+- `sessions` menyimpan hash token, bukan token aslinya.
+- `failed_login_count` dan `locked_until` membatasi percobaan login.
+- User dan role tidak dihapus. Gunakan `is_active = false`.
+- Isi `permissions` berasal dari PRD 02 §4, PRD 03 §4, dan PRD 04 §4.
+- PRD 01 belum memberi kode permission. Usulan tambahan: `room.view`,
+  `room.master.manage`, `room.maintenance.update`,
+  `admin.user.manage`, `admin.role.manage`, dan `audit.view`.
