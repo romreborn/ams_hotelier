@@ -136,11 +136,7 @@ pub async fn logout(
     State(pool): State<PgPool>,
     headers: HeaderMap,
 ) -> Result<StatusCode, ApiError> {
-    let token = headers
-        .get(AUTHORIZATION)
-        .and_then(|v| v.to_str().ok())
-        .and_then(|v| v.strip_prefix("Bearer "))
-        .ok_or(ApiError::Unauthorized)?;
+    let token = bearer_token(&headers).ok_or(ApiError::Unauthorized)?;
 
     let mut tx = pool.begin().await?;
     let (user_id, workstation): (Uuid, Option<String>) = sqlx::query_as(
@@ -162,6 +158,14 @@ pub async fn logout(
     .await?;
     tx.commit().await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+pub fn bearer_token(headers: &HeaderMap) -> Option<&str> {
+    headers
+        .get(AUTHORIZATION)?
+        .to_str()
+        .ok()?
+        .strip_prefix("Bearer ")
 }
 
 pub struct AdminSetup {
@@ -291,7 +295,7 @@ fn new_token() -> Result<String, ApiError> {
     Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
 }
 
-fn token_hash(token: &str) -> Vec<u8> {
+pub fn token_hash(token: &str) -> Vec<u8> {
     Sha256::digest(token.as_bytes()).to_vec()
 }
 
@@ -360,8 +364,14 @@ mod tests {
 
     #[sqlx::test]
     async fn login_lockout_and_logout(pool: PgPool) {
-        create_admin(&pool, setup(), "rahasia-123".into()).await.unwrap();
-        assert!(create_admin(&pool, setup(), "rahasia-123".into()).await.is_err());
+        create_admin(&pool, setup(), "rahasia-123".into())
+            .await
+            .unwrap();
+        assert!(
+            create_admin(&pool, setup(), "rahasia-123".into())
+                .await
+                .is_err()
+        );
         assert_eq!(
             count(&pool, "SELECT count(*) FROM role_permissions").await,
             5

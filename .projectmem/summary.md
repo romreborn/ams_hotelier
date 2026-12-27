@@ -21,6 +21,7 @@ AMS Hotelier: offline-first hotel operations platform. One local server per hote
 - rooms design approved: new rooms start DIRTY; room_number stored uppercase/trimmed, unique per property; optional capacity_override; only one maintenance period per room (scheduling belongs to Engineering later). [PRD/AMS_Hotelier_Database_Design_01_Core_Entities.md]
 - Auth design approved: users are global (unique lowercase username), roles belong to a property, permission codes seeded by migration (room.*, admin.*, audit.view added), server-side sessions store token hash, login lockout fields. [PRD/AMS_Hotelier_Database_Design_01_Core_Entities.md]
 - Auth policy: session expires 12 hours after login, no idle timeout (user choice). Account locks for 15 minutes after 5 failed logins. audit_logs design approved (append-only, module CHECK list). [server/]
+- API property context is the X-Property-Id header. Protected handlers take access::Access (or CurrentUser) and call require(permission); queries must filter by access.property_id. GET /api/v1/auth/me lists properties and permissions. [server/src/access.rs]
 
 ## Notes
 - Initial commit
@@ -32,14 +33,15 @@ AMS Hotelier: offline-first hotel operations platform. One local server per hote
 - New feature: Add architecture PRD, core entity design, and project skeleton [desktop/index.html]
 - New feature: Add floors, room_types, and rooms design and migrations [server/migrations/0003_floors.sql]
 - New feature: Add users, roles, sessions, and permission seed [server/migrations/0006_users_roles.sql]
+- New feature: Add audit_logs, login, logout, and first-admin command [server/migrations/0008_audit_logs.sql]
 
 ## Key files
 - `PRD/`
 - `PRD/AMS_Hotelier_Database_Design_01_Core_Entities.md`
 - `TASKS.md`
 - `README.md`
-- `PRD/AMS_Hotelier_Database_Design_02_Room_Type_Facilities_Amenities.md`
 - `PRD/AMS_Hotelier_PRD_05_System_Architecture.md`
+- `PRD/AMS_Hotelier_Database_Design_02_Room_Type_Facilities_Amenities.md`
 - `PRD/AMS_Hotelier_PRD_03_Front_Desk_Management.md`
 - `PRD/AMS_Hotelier_PRD_02_Reservation_Management.md`
 - `PRD/AMS_Hotelier_PRD_01_Room_Master.md`

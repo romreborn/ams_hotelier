@@ -46,7 +46,7 @@ Diputuskan 27 Desember 2026.
 - [x] **T0-04** Siapkan PostgreSQL lokal dan migration tool.
 - [x] **T0-05** Autentikasi: login, password hashing, dan session
       timeout.
-- [ ] **T0-06** RBAC dengan permission per aksi yang dicek di server.
+- [x] **T0-06** RBAC dengan permission per aksi yang dicek di server.
       Seed permission dari PRD 02 §4, PRD 03 §4, dan PRD 04 §4.
 - [ ] **T0-07** Audit trail di tabel `audit_logs` (kolom `module`): pengguna, role, waktu server, workstation,
       nilai sebelum dan sesudah, serta alasan. Audit tidak dapat diedit

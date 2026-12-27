@@ -1,4 +1,6 @@
+mod access;
 mod auth;
+mod property;
 
 use std::io::IsTerminal;
 
@@ -22,6 +24,7 @@ pub enum ApiError {
     Validation(&'static str),
     InvalidCredentials,
     Unauthorized,
+    Forbidden,
     Internal,
 }
 
@@ -52,6 +55,11 @@ impl IntoResponse for ApiError {
                 "unauthorized",
                 "Session tidak valid atau sudah habis.",
             ),
+            Self::Forbidden => (
+                StatusCode::FORBIDDEN,
+                "permission_denied",
+                "Anda tidak memiliki izin untuk aksi ini.",
+            ),
             Self::Internal => (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 "internal_error",
@@ -69,16 +77,22 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let admin = match args.as_slice() {
         [] => None,
-        ["create-admin", username, full_name, code, name, timezone, currency] => {
-            Some(auth::AdminSetup {
-                username: username.to_string(),
-                full_name: full_name.to_string(),
-                property_code: code.to_string(),
-                property_name: name.to_string(),
-                timezone: timezone.to_string(),
-                currency: currency.to_string(),
-            })
-        }
+        [
+            "create-admin",
+            username,
+            full_name,
+            code,
+            name,
+            timezone,
+            currency,
+        ] => Some(auth::AdminSetup {
+            username: username.to_string(),
+            full_name: full_name.to_string(),
+            property_code: code.to_string(),
+            property_name: name.to_string(),
+            timezone: timezone.to_string(),
+            currency: currency.to_string(),
+        }),
         _ => return Err(USAGE.into()),
     };
 
@@ -94,19 +108,23 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     let addr = std::env::var("BIND_ADDR").unwrap_or_else(|_| "127.0.0.1:8080".into());
-    let app = Router::new()
-        .route("/api/v1/health", get(health))
-        .route("/api/v1/auth/login", post(auth::login))
-        .route("/api/v1/auth/logout", post(auth::logout))
-        .with_state(pool);
-
     let listener = tokio::net::TcpListener::bind(&addr).await?;
     if !listener.local_addr()?.ip().is_loopback() {
         eprintln!("WARNING: no TLS yet. Passwords and tokens cross the network unencrypted.");
     }
     println!("listening on {addr}");
-    axum::serve(listener, app).await?;
+    axum::serve(listener, app(pool)).await?;
     Ok(())
+}
+
+fn app(pool: PgPool) -> Router {
+    Router::new()
+        .route("/api/v1/health", get(health))
+        .route("/api/v1/auth/login", post(auth::login))
+        .route("/api/v1/auth/logout", post(auth::logout))
+        .route("/api/v1/auth/me", get(access::me))
+        .route("/api/v1/property", get(property::get_property))
+        .with_state(pool)
 }
 
 /// Hidden prompt in a terminal; one line from stdin otherwise.

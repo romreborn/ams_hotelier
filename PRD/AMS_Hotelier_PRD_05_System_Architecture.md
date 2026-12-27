@@ -35,6 +35,9 @@ room, reservation, frontdesk, housekeeping). Tidak ada microservice.
 ## 3. API dan konkurensi
 
 - Semua endpoint memakai prefix `/api/v1` dan JSON.
+- Request memakai `Authorization: Bearer <token>`. Endpoint yang terikat
+  property juga memakai header `X-Property-Id`. Client mendapat daftar
+  property dan permission dari `GET /api/v1/auth/me`.
 - Update memakai kolom `version`. Versi yang tidak cocok menghasilkan
   error konflik.
 - Aksi create, confirm, check-in, dan checkout memakai idempotency key.
