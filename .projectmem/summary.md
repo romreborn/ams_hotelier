@@ -17,10 +17,15 @@ AMS Hotelier: offline-first hotel operations platform. One local server per hote
 - D-05: one generic audit_logs table with a `module` column for filtering per function; no per-module audit tables. [PRD/]
 - D-06: all API endpoints use the /api/v1 prefix. [PRD/]
 - D-09: PRD pilot questions use default assumptions in DECISIONS.md until validated with a pilot hotel. [DECISIONS.md]
+- PRD 05 stack approved: Tauri + React + TypeScript client; Rust axum + sqlx server; PostgreSQL 17; WebSocket notifications; LAN TLS; Argon2id; daily pg_dump with 14-day retention default. [PRD/AMS_Hotelier_PRD_05_System_Architecture.md]
 
 ## Notes
 - Initial commit
 - New feature: Add PRD documents and MVP task breakdown [PRD/AMS_Hotelier_Database_Design_02_Room_Type_Facilities_Amenities.md]
+- gotcha: dev machine has PostgreSQL 17 running as service postgresql-17, but psql is not on PATH (C:/Program Files/PostgreSQL/17/bin) and needs a password. Rust/cargo not installed (checked 2026-12-27); Node 24 present.
+- Dev database `ams_hotelier` created on local PostgreSQL 17. The same server holds another database, hobbygemush_inventory: do not touch it. Credentials are not stored in the repo.
+- Rust 1.101 (msvc) and VS 2022 Build Tools installed on 2026-12-27; this supersedes the earlier note that Rust was missing. Shells opened before the install need ~/.cargo/bin added to PATH.
+- gotcha: sqlx migration checksums are byte-based; Windows autocrlf would break them, so .gitattributes forces eol=lf on server/migrations/*.sql.
 
 ## Key files
 - `PRD/`
@@ -33,6 +38,8 @@ AMS Hotelier: offline-first hotel operations platform. One local server per hote
 - `PRD/AMS_Hotelier_PRD_04_Housekeeping_Management.md`
 - `.codegraph/.gitignore`
 - `DECISIONS.md`
+- `PRD/AMS_Hotelier_PRD_05_System_Architecture.md`
+- `/.cargo`
 
 ## Open questions
 - None logged yet.

@@ -1,0 +1,2 @@
+# sqlx checks migration checksums byte by byte.
+server/migrations/*.sql text eol=lf

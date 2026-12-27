@@ -10,9 +10,8 @@ jika acceptance criteria dan test scenarios di PRD terkait lulus.
 
 ## Asumsi
 
-- Stack mengikuti rencana di PRD 04 (bagian "Dokumen berikutnya"):
-  Tauri desktop client, Rust local server, dan PostgreSQL. PRD-05 System
-  Architecture belum ditulis, jadi stack belum final.
+- Stack mengikuti PRD 05: Tauri + React + TypeScript, Rust (axum, sqlx),
+  dan PostgreSQL 17.
 - Satu hotel per local server (PRD 01 §14).
 - Local server adalah satu-satunya sumber kebenaran. Client tidak
   menyimpan transaksi final secara lokal.
@@ -38,13 +37,13 @@ Diputuskan 27 Desember 2026.
 
 ## Fase 0: Fondasi
 
-- [ ] **T0-01** Tulis PRD-05 System Architecture: desktop, local server,
+- [x] **T0-01** Tulis PRD-05 System Architecture: desktop, local server,
       database, LAN realtime, event processing, backup, dan security.
-- [ ] **T0-02** Tulis Database Design 01 (Core Entities) satu per satu
+- [ ] **T0-02** (Berjalan: `properties` disetujui, `buildings` disetujui, `floors` menunggu review) Tulis Database Design 01 (Core Entities) satu per satu
       (D-08), mengikuti D-01 sampai D-05.
-- [ ] **T0-03** Siapkan struktur repo: local server, desktop client, dan
+- [x] **T0-03** Siapkan struktur repo: local server, desktop client, dan
       migration database.
-- [ ] **T0-04** Siapkan PostgreSQL lokal dan migration tool.
+- [x] **T0-04** Siapkan PostgreSQL lokal dan migration tool.
 - [ ] **T0-05** Autentikasi: login, password hashing, dan session
       timeout.
 - [ ] **T0-06** RBAC dengan permission per aksi yang dicek di server.

@@ -33,3 +33,6 @@ logs/
 .projectmem/watch.pid
 .projectmem/watch.log
 .projectmem/structure.json
+
+# Rust
+target/

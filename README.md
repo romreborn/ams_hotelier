@@ -1,7 +1,37 @@
 # AMS Hotelier
 
-Deskripsi singkat proyek.
+Platform operasional hotel yang offline-first. Satu local server per hotel,
+dan client desktop terhubung lewat LAN.
 
-## Getting Started
+## Struktur
 
-Langkah instalasi dan cara menjalankan proyek akan ditambahkan di sini.
+- `server/`: local server (Rust, axum, sqlx) dan migration di
+  `server/migrations/`.
+- `desktop/`: client desktop (Tauri, React, TypeScript).
+- `PRD/`: kebutuhan produk dan desain database.
+- [TASKS.md](TASKS.md): daftar pekerjaan.
+- [DECISIONS.md](DECISIONS.md): asumsi default.
+
+## Menjalankan
+
+Prasyarat: Rust, Visual C++ Build Tools, Node.js, dan PostgreSQL 17 dengan
+database `ams_hotelier`.
+
+Server (PowerShell):
+
+```powershell
+cd server
+$env:DATABASE_URL = "postgres://USER:PASSWORD@localhost:5432/ams_hotelier"
+cargo run
+```
+
+Server menjalankan migration saat start. Cek di
+`http://127.0.0.1:8080/api/v1/health`.
+
+Desktop:
+
+```powershell
+cd desktop
+npm install
+npm run tauri dev
+```
