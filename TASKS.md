@@ -48,10 +48,11 @@ Diputuskan 27 Desember 2026.
       timeout.
 - [x] **T0-06** RBAC dengan permission per aksi yang dicek di server.
       Seed permission dari PRD 02 §4, PRD 03 §4, dan PRD 04 §4.
-- [ ] **T0-07** Audit trail di tabel `audit_logs` (kolom `module`): pengguna, role, waktu server, workstation,
+- [x] **T0-07** Audit trail di tabel `audit_logs` (kolom `module`): pengguna, role, waktu server, workstation,
       nilai sebelum dan sesudah, serta alasan. Audit tidak dapat diedit
       atau dihapus dari UI.
-- [ ] **T0-08** Standar API: error code konsisten, optimistic
+- [ ] **T0-08** (Sebagian: error code dan `version` sudah ada; idempotency key dan
+      pagination belum) Standar API: error code konsisten, optimistic
       concurrency (`version` atau `If-Match`), idempotency key, dan
       pagination.
 - [ ] **T0-09** Push event realtime ke semua client di LAN.
@@ -60,17 +61,19 @@ Diputuskan 27 Desember 2026.
       dan tidak menampilkan sukses sebelum server mengonfirmasi.
 - [ ] **T0-11** Simpan semua timestamp dalam UTC dan tampilkan sesuai
       zona waktu hotel.
+- [x] **T0-12** API kelola user dan role (`admin.user.manage`,
+      `admin.role.manage`). UI dan ganti password sendiri belum ada.
 
 ## Fase 1: Room Master (PRD 01 dan DB Design 02)
 
-- [ ] **T1-01** Hotel Profile (RM-01): kode properti unik, zona waktu
+- [x] **T1-01** (API) Hotel Profile (RM-01): kode properti unik, zona waktu
       dan mata uang wajib.
-- [ ] **T1-02** Building (RM-02): CRUD, nonaktifkan, kode unik per hotel.
-- [ ] **T1-03** Floor (RM-03): CRUD, urutan tampilan, nomor unik per
+- [x] **T1-02** (API) Building (RM-02): CRUD, nonaktifkan, kode unik per hotel.
+- [x] **T1-03** (API) Floor (RM-03): CRUD, urutan tampilan, nomor unik per
       gedung.
-- [ ] **T1-04** Room Type (RM-04, DB Design 02 §4): validasi kapasitas,
+- [x] **T1-04** (API) Room Type (RM-04, DB Design 02 §4): validasi kapasitas,
       smoking policy, dan soft delete.
-- [ ] **T1-05** Room (RM-05): nomor unik termasuk kamar nonaktif, relasi
+- [x] **T1-05** (API) Room (RM-05): nomor unik termasuk kamar nonaktif, relasi
       gedung, lantai, dan room type wajib valid. Kamar tidak dapat
       diaktifkan jika induknya nonaktif.
 - [ ] **T1-06** Room Status (RM-06): tiga dimensi status terpisah

@@ -1,6 +1,10 @@
 mod access;
+mod admin;
+mod audit;
 mod auth;
-mod property;
+mod master;
+#[cfg(test)]
+mod testing;
 
 use std::io::IsTerminal;
 
@@ -25,6 +29,13 @@ pub enum ApiError {
     InvalidCredentials,
     Unauthorized,
     Forbidden,
+    NotFound,
+    VersionConflict,
+    /// A business rule rejected the change.
+    Rule(&'static str),
+    /// A database constraint rejected the data; holds the constraint name.
+    Duplicate(Option<String>),
+    InvalidData(Option<String>),
     Internal,
 }
 
@@ -37,12 +48,27 @@ impl ApiError {
 
 impl From<sqlx::Error> for ApiError {
     fn from(error: sqlx::Error) -> Self {
+        if let sqlx::Error::Database(db) = &error {
+            let constraint = db.constraint().map(str::to_string);
+            match db.code().as_deref() {
+                Some("23505") => return Self::Duplicate(constraint),
+                // Other constraint violations, and class 22: a value of the wrong type or range.
+                Some(code) if code.starts_with("23") || code.starts_with("22") => {
+                    return Self::InvalidData(constraint);
+                }
+                _ => {}
+            }
+        }
         Self::internal(error)
     }
 }
 
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
+        let details = match &self {
+            Self::Duplicate(constraint) | Self::InvalidData(constraint) => constraint.clone(),
+            _ => None,
+        };
         let (status, code, message) = match self {
             Self::Validation(message) => (StatusCode::BAD_REQUEST, "validation_error", message),
             Self::InvalidCredentials => (
@@ -60,13 +86,26 @@ impl IntoResponse for ApiError {
                 "permission_denied",
                 "Anda tidak memiliki izin untuk aksi ini.",
             ),
+            Self::NotFound => (StatusCode::NOT_FOUND, "not_found", "Data tidak ditemukan."),
+            Self::VersionConflict => (
+                StatusCode::CONFLICT,
+                "version_conflict",
+                "Data sudah diubah pengguna lain. Muat ulang lalu coba lagi.",
+            ),
+            Self::Rule(message) => (StatusCode::CONFLICT, "rule_violation", message),
+            Self::Duplicate(_) => (StatusCode::CONFLICT, "duplicate", "Data sudah ada."),
+            Self::InvalidData(_) => (
+                StatusCode::BAD_REQUEST,
+                "validation_error",
+                "Data tidak valid.",
+            ),
             Self::Internal => (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 "internal_error",
                 "Terjadi kesalahan di server.",
             ),
         };
-        let body = json!({ "code": code, "message": message, "details": null });
+        let body = json!({ "code": code, "message": message, "details": details });
         (status, Json(body)).into_response()
     }
 }
@@ -123,7 +162,8 @@ fn app(pool: PgPool) -> Router {
         .route("/api/v1/auth/login", post(auth::login))
         .route("/api/v1/auth/logout", post(auth::logout))
         .route("/api/v1/auth/me", get(access::me))
-        .route("/api/v1/property", get(property::get_property))
+        .merge(admin::routes())
+        .merge(master::routes())
         .with_state(pool)
 }
 

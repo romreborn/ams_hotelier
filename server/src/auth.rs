@@ -188,13 +188,9 @@ pub async fn create_admin(
     if username.is_empty() {
         return Err("username is empty".into());
     }
-    if password.len() < MIN_PASSWORD || password.len() > MAX_PASSWORD {
-        return Err(format!("password must be {MIN_PASSWORD} to {MAX_PASSWORD} characters").into());
-    }
-    let password_hash = Argon2::default()
-        .hash_password(password.as_bytes())
-        .map_err(|e| e.to_string())?
-        .to_string();
+    let password_hash = hash_password(password)
+        .await
+        .map_err(|_| format!("password must be {MIN_PASSWORD} to {MAX_PASSWORD} characters"))?;
 
     let mut tx = pool.begin().await?;
     sqlx::query("LOCK TABLE users IN EXCLUSIVE MODE")
@@ -306,21 +302,36 @@ async fn audit(
     actor: Option<Uuid>,
     workstation: Option<&str>,
 ) -> Result<(), sqlx::Error> {
-    sqlx::query(
-        "INSERT INTO audit_logs
-            (module, action, entity_type, entity_id, actor_user_id, actor_roles, workstation)
-         VALUES ('AUTH', $1, 'user', $2, $3,
-            ARRAY(SELECT r.code::text FROM user_roles ur JOIN roles r ON r.id = ur.role_id
-                  WHERE ur.user_id = $3 AND r.is_active),
-            $4)",
+    crate::audit::record(
+        conn,
+        crate::audit::Entry {
+            module: "AUTH",
+            action,
+            entity_type: "user",
+            entity_id: target,
+            actor,
+            workstation,
+            ..Default::default()
+        },
     )
-    .bind(action)
-    .bind(target)
-    .bind(actor)
-    .bind(workstation)
-    .execute(conn)
-    .await?;
-    Ok(())
+    .await
+}
+
+/// Argon2id hash of a new password, after the length check.
+pub async fn hash_password(password: String) -> Result<String, ApiError> {
+    if password.len() < MIN_PASSWORD || password.len() > MAX_PASSWORD {
+        return Err(ApiError::Validation(
+            "Password harus 8 sampai 128 karakter.",
+        ));
+    }
+    tokio::task::spawn_blocking(move || {
+        Argon2::default()
+            .hash_password(password.as_bytes())
+            .map(|hash| hash.to_string())
+    })
+    .await
+    .map_err(ApiError::internal)?
+    .map_err(ApiError::internal)
 }
 
 #[cfg(test)]
