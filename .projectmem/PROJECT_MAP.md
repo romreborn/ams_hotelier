@@ -1,0 +1,14 @@
+# Project Map - AMS Hotelier
+
+## Project purpose
+AMS Hotelier: offline-first hotel operations platform. One local server per hotel, desktop clients over LAN. Planned stack (not final until PRD-05): Tauri desktop, Rust local server, PostgreSQL.
+
+## Structure
+- `PRD/` — product requirements (Indonesian). PRD 01 Room Master, PRD 02 Reservation, PRD 03 Front Desk, PRD 04 Housekeeping, Database Design 02 (Room Type, Facilities, Amenities).
+- `TASKS.md` — MVP task breakdown by phase, plus open decisions D-01 to D-09.
+- No source code yet.
+
+## Relationships
+- Module dependency order: Room Master, then Reservation, then Front Desk, then Housekeeping.
+- Front Desk checkout emits an event that creates a Housekeeping task (idempotent).
+- Housekeeping inspection result feeds room readiness back to Front Desk.
