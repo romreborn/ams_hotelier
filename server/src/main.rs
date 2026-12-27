@@ -1,24 +1,127 @@
-use axum::{Json, Router, extract::State, http::StatusCode, routing::get};
+mod auth;
+
+use std::io::IsTerminal;
+
+use axum::{
+    Json, Router,
+    extract::State,
+    http::StatusCode,
+    response::{IntoResponse, Response},
+    routing::{get, post},
+};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
+const USAGE: &str = "usage:
+  ams-server
+  ams-server create-admin <username> <full name> <property code> <property name> <timezone> <currency>";
+
+/// Error body format: `code`, `message`, `details` (PRD 05 §3).
+#[derive(Debug)]
+pub enum ApiError {
+    Validation(&'static str),
+    InvalidCredentials,
+    Unauthorized,
+    Internal,
+}
+
+impl ApiError {
+    pub fn internal(error: impl std::fmt::Display) -> Self {
+        eprintln!("internal error: {error}");
+        Self::Internal
+    }
+}
+
+impl From<sqlx::Error> for ApiError {
+    fn from(error: sqlx::Error) -> Self {
+        Self::internal(error)
+    }
+}
+
+impl IntoResponse for ApiError {
+    fn into_response(self) -> Response {
+        let (status, code, message) = match self {
+            Self::Validation(message) => (StatusCode::BAD_REQUEST, "validation_error", message),
+            Self::InvalidCredentials => (
+                StatusCode::UNAUTHORIZED,
+                "invalid_credentials",
+                "Username atau password salah, atau akun terkunci sementara.",
+            ),
+            Self::Unauthorized => (
+                StatusCode::UNAUTHORIZED,
+                "unauthorized",
+                "Session tidak valid atau sudah habis.",
+            ),
+            Self::Internal => (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "internal_error",
+                "Terjadi kesalahan di server.",
+            ),
+        };
+        let body = json!({ "code": code, "message": message, "details": null });
+        (status, Json(body)).into_response()
+    }
+}
+
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let url = std::env::var("DATABASE_URL").map_err(|_| "DATABASE_URL is not set")?;
-    let addr = std::env::var("BIND_ADDR").unwrap_or_else(|_| "127.0.0.1:8080".into());
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let admin = match args.as_slice() {
+        [] => None,
+        ["create-admin", username, full_name, code, name, timezone, currency] => {
+            Some(auth::AdminSetup {
+                username: username.to_string(),
+                full_name: full_name.to_string(),
+                property_code: code.to_string(),
+                property_name: name.to_string(),
+                timezone: timezone.to_string(),
+                currency: currency.to_string(),
+            })
+        }
+        _ => return Err(USAGE.into()),
+    };
 
+    let url = std::env::var("DATABASE_URL").map_err(|_| "DATABASE_URL is not set")?;
     let pool = PgPool::connect(&url).await?;
     // Applies pending migrations at startup. The installer must back up first (PRD 05 §9).
     sqlx::migrate!().run(&pool).await?;
 
+    if let Some(setup) = admin {
+        auth::create_admin(&pool, setup, read_password()?).await?;
+        println!("admin created");
+        return Ok(());
+    }
+
+    let addr = std::env::var("BIND_ADDR").unwrap_or_else(|_| "127.0.0.1:8080".into());
     let app = Router::new()
         .route("/api/v1/health", get(health))
+        .route("/api/v1/auth/login", post(auth::login))
+        .route("/api/v1/auth/logout", post(auth::logout))
         .with_state(pool);
 
     let listener = tokio::net::TcpListener::bind(&addr).await?;
+    if !listener.local_addr()?.ip().is_loopback() {
+        eprintln!("WARNING: no TLS yet. Passwords and tokens cross the network unencrypted.");
+    }
     println!("listening on {addr}");
     axum::serve(listener, app).await?;
     Ok(())
+}
+
+/// Hidden prompt in a terminal; one line from stdin otherwise.
+fn read_password() -> Result<String, Box<dyn std::error::Error>> {
+    if std::io::stdin().is_terminal() {
+        let password = rpassword::prompt_password("Password: ")?;
+        if rpassword::prompt_password("Repeat password: ")? != password {
+            return Err("passwords do not match".into());
+        }
+        Ok(password)
+    } else {
+        let mut line = String::new();
+        std::io::stdin().read_line(&mut line)?;
+        Ok(line.trim_end_matches(['\r', '\n']).to_string())
+    }
 }
 
 async fn health(State(pool): State<PgPool>) -> (StatusCode, Json<Value>) {

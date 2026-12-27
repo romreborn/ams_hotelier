@@ -3,7 +3,7 @@
 **Versi:** 0.1 --- Draft\
 **Tanggal:** 27 Desember 2026\
 **Database:** PostgreSQL 17\
-**Status:** Didesain satu entitas per satu. `properties`, `buildings`, `floors`, dan `rooms` disetujui. User, role, dan permission disetujui.
+**Status:** Didesain satu entitas per satu. `properties`, `buildings`, `floors`, dan `rooms` disetujui. User, role, dan permission disetujui. `audit_logs` disetujui.
 
 Urutan: `properties`, `buildings`, `floors`, `rooms`, lalu user, role,
 permission, dan `audit_logs`. `room_types` ada di Database Design 02.
@@ -256,3 +256,59 @@ Catatan:
 - PRD 01 belum memberi kode permission. Usulan tambahan: `room.view`,
   `room.master.manage`, `room.maintenance.update`,
   `admin.user.manage`, `admin.role.manage`, dan `audit.view`.
+
+------------------------------------------------------------------------
+
+## 6. `audit_logs`
+
+Satu tabel untuk semua modul (D-05). Kolom `module` dipakai untuk filter.
+
+``` sql
+CREATE TABLE audit_logs (
+    id            BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    property_id   UUID REFERENCES properties (id),
+    module        VARCHAR(20) NOT NULL
+                  CHECK (module IN ('AUTH', 'ADMIN', 'ROOM',
+                      'RESERVATION', 'FRONTDESK', 'HOUSEKEEPING')),
+    action        VARCHAR(60) NOT NULL,
+    entity_type   VARCHAR(60) NOT NULL,
+    entity_id     UUID,
+    actor_user_id UUID REFERENCES users (id),
+    actor_roles   TEXT[]      NOT NULL DEFAULT '{}',
+    workstation   VARCHAR(100),
+    reason        TEXT,
+    before_data   JSONB,
+    after_data    JSONB,
+    occurred_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX audit_logs_property_module_idx
+    ON audit_logs (property_id, module, occurred_at DESC);
+CREATE INDEX audit_logs_entity_idx
+    ON audit_logs (entity_type, entity_id);
+CREATE INDEX audit_logs_actor_idx
+    ON audit_logs (actor_user_id, occurred_at DESC);
+
+CREATE FUNCTION audit_logs_block_change() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    RAISE EXCEPTION 'audit_logs is append-only';
+END $$;
+
+CREATE TRIGGER audit_logs_append_only
+    BEFORE UPDATE OR DELETE OR TRUNCATE ON audit_logs
+    FOR EACH STATEMENT EXECUTE FUNCTION audit_logs_block_change();
+```
+
+Catatan:
+
+- `property_id` kosong untuk kejadian di level sistem, misalnya login.
+- `actor_user_id` kosong bila pelaku tidak diketahui, misalnya login
+  dengan username yang tidak ada.
+- `actor_roles` menyimpan role saat aksi dilakukan (PRD 01 RM-09).
+- `before_data` dan `after_data` tidak boleh berisi password, hash, atau
+  token. Nomor identitas tamu disimpan dalam bentuk masking.
+- Audit ditulis dalam transaksi yang sama dengan perubahan datanya.
+- Trigger mencegah perubahan lewat aplikasi. Pemilik tabel masih dapat
+  menonaktifkannya, sehingga user database aplikasi di server hotel hanya
+  diberi `SELECT` dan `INSERT`.

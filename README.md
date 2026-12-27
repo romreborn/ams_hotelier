@@ -28,6 +28,21 @@ cargo run
 Server menjalankan migration saat start. Cek di
 `http://127.0.0.1:8080/api/v1/health`.
 
+User admin pertama (sekali saja, password diminta di terminal):
+
+```powershell
+cargo run -- create-admin admin "Nama Admin" H1 "Nama Hotel" Asia/Jakarta IDR
+```
+
+Test (butuh `DATABASE_URL` dengan hak membuat database):
+
+```powershell
+cargo test
+```
+
+Server belum memakai TLS. Jangan membukanya ke jaringan (`BIND_ADDR`)
+sebelum TLS tersedia.
+
 Desktop:
 
 ```powershell

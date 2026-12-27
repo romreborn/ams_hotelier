@@ -39,12 +39,12 @@ Diputuskan 27 Desember 2026.
 
 - [x] **T0-01** Tulis PRD-05 System Architecture: desktop, local server,
       database, LAN realtime, event processing, backup, dan security.
-- [ ] **T0-02** (Berjalan: `properties` disetujui, `rooms` disetujui; berikutnya user, role, permission, dan `audit_logs`) Tulis Database Design 01 (Core Entities) satu per satu
+- [x] **T0-02** Tulis Database Design 01 (Core Entities) satu per satu
       (D-08), mengikuti D-01 sampai D-05.
 - [x] **T0-03** Siapkan struktur repo: local server, desktop client, dan
       migration database.
 - [x] **T0-04** Siapkan PostgreSQL lokal dan migration tool.
-- [ ] **T0-05** Autentikasi: login, password hashing, dan session
+- [x] **T0-05** Autentikasi: login, password hashing, dan session
       timeout.
 - [ ] **T0-06** RBAC dengan permission per aksi yang dicek di server.
       Seed permission dari PRD 02 §4, PRD 03 §4, dan PRD 04 §4.

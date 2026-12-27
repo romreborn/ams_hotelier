@@ -67,8 +67,9 @@ ada message broker.
 
 - Koneksi LAN memakai TLS dengan sertifikat lokal.
 - Password di-hash dengan Argon2id.
-- Session token disimpan di server sehingga dapat dicabut, dengan
-  session timeout.
+- Session token disimpan di server sehingga dapat dicabut. Session habis
+  12 jam setelah login, tanpa idle timeout.
+- Akun terkunci 15 menit setelah 5 kali gagal login.
 - Permission dan `property_id` dicek di server pada setiap request.
 - PostgreSQL hanya menerima koneksi dari mesin server. Aplikasi memakai
   user database tersendiri, bukan `postgres`.

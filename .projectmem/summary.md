@@ -20,6 +20,7 @@ AMS Hotelier: offline-first hotel operations platform. One local server per hote
 - PRD 05 stack approved: Tauri + React + TypeScript client; Rust axum + sqlx server; PostgreSQL 17; WebSocket notifications; LAN TLS; Argon2id; daily pg_dump with 14-day retention default. [PRD/AMS_Hotelier_PRD_05_System_Architecture.md]
 - rooms design approved: new rooms start DIRTY; room_number stored uppercase/trimmed, unique per property; optional capacity_override; only one maintenance period per room (scheduling belongs to Engineering later). [PRD/AMS_Hotelier_Database_Design_01_Core_Entities.md]
 - Auth design approved: users are global (unique lowercase username), roles belong to a property, permission codes seeded by migration (room.*, admin.*, audit.view added), server-side sessions store token hash, login lockout fields. [PRD/AMS_Hotelier_Database_Design_01_Core_Entities.md]
+- Auth policy: session expires 12 hours after login, no idle timeout (user choice). Account locks for 15 minutes after 5 failed logins. audit_logs design approved (append-only, module CHECK list). [server/]
 
 ## Notes
 - Initial commit
@@ -30,6 +31,7 @@ AMS Hotelier: offline-first hotel operations platform. One local server per hote
 - gotcha: sqlx migration checksums are byte-based; Windows autocrlf would break them, so .gitattributes forces eol=lf on server/migrations/*.sql.
 - New feature: Add architecture PRD, core entity design, and project skeleton [desktop/index.html]
 - New feature: Add floors, room_types, and rooms design and migrations [server/migrations/0003_floors.sql]
+- New feature: Add users, roles, sessions, and permission seed [server/migrations/0006_users_roles.sql]
 
 ## Key files
 - `PRD/`
