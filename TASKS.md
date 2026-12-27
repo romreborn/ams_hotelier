@@ -39,7 +39,7 @@ Diputuskan 27 Desember 2026.
 
 - [x] **T0-01** Tulis PRD-05 System Architecture: desktop, local server,
       database, LAN realtime, event processing, backup, dan security.
-- [ ] **T0-02** (Berjalan: `properties` disetujui, `buildings` disetujui, `floors` menunggu review) Tulis Database Design 01 (Core Entities) satu per satu
+- [ ] **T0-02** (Berjalan: `properties` disetujui, `rooms` disetujui; berikutnya user, role, permission, dan `audit_logs`) Tulis Database Design 01 (Core Entities) satu per satu
       (D-08), mengikuti D-01 sampai D-05.
 - [x] **T0-03** Siapkan struktur repo: local server, desktop client, dan
       migration database.

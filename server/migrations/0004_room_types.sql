@@ -1,0 +1,28 @@
+CREATE TABLE room_types (
+    id                     UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    property_id            UUID         NOT NULL REFERENCES properties (id),
+    code                   VARCHAR(30)  NOT NULL,
+    name                   VARCHAR(120) NOT NULL,
+    description            TEXT,
+    short_description      VARCHAR(300),
+    max_adults             SMALLINT NOT NULL DEFAULT 2 CHECK (max_adults >= 1),
+    max_children           SMALLINT NOT NULL DEFAULT 0 CHECK (max_children >= 0),
+    max_occupancy          SMALLINT NOT NULL,
+    room_size_sqm          NUMERIC(7,2) CHECK (room_size_sqm > 0),
+    bed_configuration      VARCHAR(40),
+    smoking_policy         VARCHAR(20) NOT NULL DEFAULT 'NON_SMOKING'
+                           CHECK (smoking_policy IN ('NON_SMOKING',
+                               'SMOKING_ALLOWED', 'DESIGNATED_AREA_ONLY')),
+    default_view           VARCHAR(40),
+    default_check_in_time  TIME,
+    default_check_out_time TIME,
+    is_sellable            BOOLEAN     NOT NULL DEFAULT true,
+    is_active              BOOLEAN     NOT NULL DEFAULT true,
+    display_order          INTEGER     NOT NULL DEFAULT 0,
+    created_at             TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at             TIMESTAMPTZ NOT NULL DEFAULT now(),
+    version                BIGINT      NOT NULL DEFAULT 1,
+    CHECK (max_occupancy >= max_adults),
+    UNIQUE (property_id, code),
+    UNIQUE (property_id, id)
+);

@@ -3,7 +3,7 @@
 **Versi:** 0.1 --- Draft\
 **Tanggal:** 27 Desember 2026\
 **Database:** PostgreSQL 17\
-**Status:** Didesain satu entitas per satu. `properties` dan `buildings` disetujui. `floors` menunggu review.
+**Status:** Didesain satu entitas per satu. `properties`, `buildings`, `floors`, dan `rooms` disetujui.
 
 Urutan: `properties`, `buildings`, `floors`, `rooms`, lalu user, role,
 permission, dan `audit_logs`. `room_types` ada di Database Design 02.
@@ -114,3 +114,67 @@ Catatan:
 - `rooms` nanti cukup merujuk ke lantai. Gedung diturunkan dari lantai,
   sehingga keduanya tidak bisa bertentangan.
 - Lantai dengan kamar tidak dapat dihapus. Gunakan `is_active = false`.
+
+------------------------------------------------------------------------
+
+## 4. `rooms`
+
+Unit fisik yang dijual dan ditempati (PRD 01 RM-05 dan RM-06). Tabel ini
+membutuhkan `room_types` dari Database Design 02.
+
+``` sql
+CREATE TABLE rooms (
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    property_id         UUID        NOT NULL,
+    floor_id            UUID        NOT NULL,
+    room_type_id        UUID        NOT NULL,
+    room_number         VARCHAR(20) NOT NULL
+                        CHECK (room_number <> ''
+                               AND room_number = upper(btrim(room_number))),
+    display_name        VARCHAR(120),
+    capacity_override   SMALLINT CHECK (capacity_override >= 1),
+    internal_notes      TEXT,
+
+    occupancy_status    VARCHAR(10) NOT NULL DEFAULT 'VACANT'
+                        CHECK (occupancy_status IN ('VACANT', 'OCCUPIED')),
+    housekeeping_status VARCHAR(20) NOT NULL DEFAULT 'DIRTY'
+                        CHECK (housekeeping_status IN ('DIRTY', 'ASSIGNED',
+                            'CLEANING', 'CLEAN', 'INSPECTION_PENDING',
+                            'INSPECTED', 'RE_CLEAN_REQUIRED', 'ON_HOLD')),
+    maintenance_status  VARCHAR(20) NOT NULL DEFAULT 'NORMAL'
+                        CHECK (maintenance_status IN ('NORMAL',
+                            'OUT_OF_SERVICE', 'OUT_OF_ORDER')),
+    maintenance_reason  TEXT,
+    maintenance_from    TIMESTAMPTZ,
+    maintenance_until   TIMESTAMPTZ,
+
+    is_active           BOOLEAN     NOT NULL DEFAULT true,
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+    version             BIGINT      NOT NULL DEFAULT 1,
+
+    FOREIGN KEY (property_id, floor_id)
+        REFERENCES floors (property_id, id),
+    FOREIGN KEY (property_id, room_type_id)
+        REFERENCES room_types (property_id, id),
+    UNIQUE (property_id, room_number),
+    UNIQUE (property_id, id),
+    CHECK (maintenance_status = 'NORMAL'
+           OR btrim(coalesce(maintenance_reason, '')) <> ''),
+    CHECK (maintenance_until > maintenance_from)
+);
+```
+
+Catatan:
+
+- Nomor kamar unik per property, termasuk kamar nonaktif.
+- Gedung diturunkan dari lantai.
+- Kamar baru berstatus `DIRTY`, sehingga harus dicek sebelum dijual.
+- `capacity_override` kosong berarti memakai `max_occupancy` room type.
+- Status ketersediaan tidak disimpan. Server menghitungnya dari ketiga
+  status dan reservasi.
+- Satu kamar hanya menyimpan satu periode maintenance. Jadwal
+  maintenance berulang atau ganda masuk modul Engineering.
+- Server, bukan database, yang menjaga transisi status, permission, dan
+  larangan mengaktifkan kamar saat gedung, lantai, atau room type
+  nonaktif.
