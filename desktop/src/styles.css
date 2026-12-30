@@ -1,0 +1,164 @@
+:root {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 14px;
+  color: #1c2430;
+  background: #f5f6f8;
+}
+
+body {
+  margin: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  padding: 6px 10px;
+  border: 1px solid #b7bfcc;
+  border-radius: 4px;
+  background: #fff;
+  color: inherit;
+}
+
+button {
+  background: #1f4e9c;
+  border-color: #1f4e9c;
+  color: #fff;
+  cursor: pointer;
+}
+
+button.secondary {
+  background: #fff;
+  color: #1f4e9c;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.login {
+  max-width: 320px;
+  margin: 10vh auto;
+}
+
+.login form,
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.login form {
+  gap: 12px;
+}
+
+.shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 190px;
+  padding: 16px 12px;
+  background: #16233b;
+  color: #fff;
+}
+
+nav button {
+  text-align: left;
+  background: transparent;
+  border-color: transparent;
+}
+
+nav button.current {
+  background: #1f4e9c;
+}
+
+nav select {
+  color: #1c2430;
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: auto;
+}
+
+.online {
+  color: #8fe3a8;
+}
+
+.offline {
+  color: #ffb4a8;
+}
+
+.shell > main {
+  flex: 1;
+  padding: 16px 24px;
+  overflow: auto;
+}
+
+.title,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.title h2 {
+  margin-right: auto;
+}
+
+form .fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+label.checkbox {
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+section > form {
+  background: #fff;
+  padding: 16px;
+  border: 1px solid #dde1e8;
+  border-radius: 6px;
+  margin-bottom: 16px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid #dde1e8;
+}
+
+.error {
+  padding: 8px 12px;
+  background: #fde8e6;
+  color: #8a1c10;
+  border-radius: 4px;
+}
+
+.notice {
+  padding: 8px 12px;
+  background: #e3f5e8;
+  color: #14602c;
+  border-radius: 4px;
+}

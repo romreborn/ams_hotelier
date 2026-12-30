@@ -11,12 +11,13 @@ use std::io::IsTerminal;
 use axum::{
     Json, Router,
     extract::State,
-    http::StatusCode,
+    http::{HeaderName, HeaderValue, Method, StatusCode, header},
     response::{IntoResponse, Response},
     routing::{get, post},
 };
 use serde_json::{Value, json};
 use sqlx::PgPool;
+use tower_http::cors::CorsLayer;
 
 const USAGE: &str = "usage:
   ams-server
@@ -164,7 +165,28 @@ fn app(pool: PgPool) -> Router {
         .route("/api/v1/auth/me", get(access::me))
         .merge(admin::routes())
         .merge(master::routes())
+        .layer(cors())
         .with_state(pool)
+}
+
+/// Lets the desktop webview call the API. Requests carry no cookies.
+fn cors() -> CorsLayer {
+    let mut origins = vec![
+        HeaderValue::from_static("http://tauri.localhost"),
+        HeaderValue::from_static("tauri://localhost"),
+    ];
+    if cfg!(debug_assertions) {
+        // Vite dev server.
+        origins.push(HeaderValue::from_static("http://localhost:1420"));
+    }
+    CorsLayer::new()
+        .allow_origin(origins)
+        .allow_methods([Method::GET, Method::POST, Method::PATCH])
+        .allow_headers([
+            header::AUTHORIZATION,
+            header::CONTENT_TYPE,
+            HeaderName::from_static(access::PROPERTY_HEADER),
+        ])
 }
 
 /// Hidden prompt in a terminal; one line from stdin otherwise.

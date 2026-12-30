@@ -56,7 +56,7 @@ Diputuskan 27 Desember 2026.
       concurrency (`version` atau `If-Match`), idempotency key, dan
       pagination.
 - [ ] **T0-09** Push event realtime ke semua client di LAN.
-- [ ] **T0-10** Perilaku client: indikator koneksi ke local server, mode
+- [x] **T0-10** Perilaku client: indikator koneksi ke local server, mode
       read-only saat server tidak terjangkau, pencegahan double submit,
       dan tidak menampilkan sukses sebelum server mengonfirmasi.
 - [ ] **T0-11** Simpan semua timestamp dalam UTC dan tampilkan sesuai
@@ -87,7 +87,7 @@ Diputuskan 27 Desember 2026.
       amenity overrides (DB Design 02 §7).
 - [ ] **T1-10** Room List dengan filter dan ringkasan status (RM-07),
       serta Room Detail (RM-08).
-- [ ] **T1-11** UI Master Configuration (PRD 01 §8.4).
+- [x] **T1-11** UI Master Configuration (PRD 01 §8.4).
 - [ ] **T1-12** (Opsional) Impor massal kamar dari CSV (RM-05).
 
 **Selesai jika:** PRD 01 §10 dan DB Design 02 §12 lulus.
