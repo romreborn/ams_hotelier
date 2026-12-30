@@ -1,12 +1,12 @@
 # projectmem - AMS Hotelier
 
-_Last updated: 2026-12-27_
+_Last updated: 2026-12-30_
 
 ## Project purpose
 AMS Hotelier: offline-first hotel operations platform. One local server per hotel, desktop clients over LAN. Planned stack (not final until PRD-05): Tauri desktop, Rust local server, PostgreSQL.
 
 ## Recent issues
-- No issues logged yet.
+- [DONE] #0001 Master screen: clicking Tambah while the list is still loading opens a form that closes itself when loading finishes, losing input. [desktop/src/Master.tsx] (fixed)
 
 ## Decisions
 - Product name is AMS Hotelier (formerly HotelNexa). All PRD contents and filenames renamed: PRD/AMS_Hotelier_*.md. [PRD/]
@@ -26,8 +26,6 @@ AMS Hotelier: offline-first hotel operations platform. One local server per hote
 - User admin guards: no editing your own account or a role you hold; account fields of users with roles on another property are locked; touching admin.* roles or their holders requires admin.role.manage; password reset or disable revokes sessions. [server/src/admin.rs]
 
 ## Notes
-- Dev database `ams_hotelier` created on local PostgreSQL 17. The same server holds another database, hobbygemush_inventory: do not touch it. Credentials are not stored in the repo.
-- Rust 1.101 (msvc) and VS 2022 Build Tools installed on 2026-12-27; this supersedes the earlier note that Rust was missing. Shells opened before the install need ~/.cargo/bin added to PATH.
 - gotcha: sqlx migration checksums are byte-based; Windows autocrlf would break them, so .gitattributes forces eol=lf on server/migrations/*.sql.
 - New feature: Add architecture PRD, core entity design, and project skeleton [desktop/index.html]
 - New feature: Add floors, room_types, and rooms design and migrations [server/migrations/0003_floors.sql]
@@ -36,28 +34,30 @@ AMS Hotelier: offline-first hotel operations platform. One local server per hote
 - New feature: Add session and permission checks [server/src/access.rs]
 - New feature: Add user, role, and master data APIs [server/src/access.rs]
 - UI end-to-end check: headless Edge driven over CDP from Node (no extra dependency), with a temporary database. Server allows CORS from tauri.localhost and, in debug builds only, the Vite origin localhost:1420.
+- New feature: Add desktop login and master data screens [desktop/src/App.tsx]
+- gotcha: a running dev server locks server/target/debug/ams-server.exe on Windows. Build with CARGO_TARGET_DIR=target/claude while the user's `cargo run` is active.
 
 ## Key files
 - `PRD/`
 - `TASKS.md`
 - `PRD/AMS_Hotelier_Database_Design_01_Core_Entities.md`
 - `PRD/AMS_Hotelier_PRD_05_System_Architecture.md`
+- `server/src/main.rs`
 - `README.md`
 - `server/src/auth.rs`
-- `server/src/main.rs`
-- `server/src/access.rs`
-- `PRD/AMS_Hotelier_Database_Design_02_Room_Type_Facilities_Amenities.md`
 - `server/Cargo.toml`
 - `server/Cargo.lock`
+- `server/src/access.rs`
+- `PRD/AMS_Hotelier_Database_Design_02_Room_Type_Facilities_Amenities.md`
 - `server/src/property.rs`
 - `server/src/master.rs`
 - `server/src/admin.rs`
-- `PRD/AMS_Hotelier_PRD_03_Front_Desk_Management.md`
-- `PRD/AMS_Hotelier_PRD_02_Reservation_Management.md`
+- `desktop/src/Master.tsx`
 - `PRD/AMS_Hotelier_PRD_01_Room_Master.md`
 - `PRD/AMS_Hotelier_PRD_04_Housekeeping_Management.md`
+- `PRD/AMS_Hotelier_PRD_02_Reservation_Management.md`
 - `.codegraph/.gitignore`
-- `DECISIONS.md`
+- `PRD/AMS_Hotelier_PRD_03_Front_Desk_Management.md`
 
 ## Open questions
 - None logged yet.

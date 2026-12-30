@@ -61,8 +61,8 @@ Diputuskan 27 Desember 2026.
       dan tidak menampilkan sukses sebelum server mengonfirmasi.
 - [ ] **T0-11** Simpan semua timestamp dalam UTC dan tampilkan sesuai
       zona waktu hotel.
-- [x] **T0-12** API kelola user dan role (`admin.user.manage`,
-      `admin.role.manage`). UI dan ganti password sendiri belum ada.
+- [x] **T0-12** API dan UI kelola user dan role (`admin.user.manage`,
+      `admin.role.manage`), serta ganti password sendiri.
 
 ## Fase 1: Room Master (PRD 01 dan DB Design 02)
 

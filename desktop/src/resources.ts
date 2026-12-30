@@ -7,13 +7,25 @@ export type Lookups = Record<string, Row[]>;
 export interface Field {
   name: string;
   label: string;
-  type: "text" | "textarea" | "number" | "checkbox" | "time" | "select";
-  required?: boolean;
+  /** `multi` is a set of checkboxes; its value is a list of keys. */
+  type: "text" | "textarea" | "number" | "checkbox" | "time" | "select" | "password" | "multi";
+  /** `create`: required for a new record only. */
+  required?: boolean | "create";
+  /** Cannot be changed after the record exists. */
+  createOnly?: boolean;
+  /** Not shown for a new record. */
+  editOnly?: boolean;
+  hint?: string;
   initial?: string | number | boolean;
   /** Fixed choices of a select. */
   options?: [value: string, label: string][];
-  /** A select filled from another collection. */
-  source?: { path: string; label: (row: Row, lookups: Lookups) => string };
+  /** Choices filled from another collection. `key` defaults to `id`. */
+  source?: {
+    path: string;
+    key?: string;
+    label: (row: Row, lookups: Lookups) => string;
+    group?: (row: Row) => string;
+  };
   /** Also a column of the list. */
   column?: boolean;
 }
@@ -21,6 +33,9 @@ export interface Field {
 export interface Resource {
   title: string;
   path: string;
+  /** Permissions; the server checks them again. */
+  read: string;
+  write: string;
   /** One record per property, edited in place, instead of a list. */
   single?: boolean;
   fields: Field[];
@@ -36,6 +51,8 @@ const active: Field = {
   column: true,
 };
 
+const master = { read: "room.view", write: "room.master.manage" };
+
 const buildingName = (row: Row) => `${row.code} - ${row.name}`;
 
 const floorName = (row: Row, lookups: Lookups) => {
@@ -47,6 +64,7 @@ export const resources: Resource[] = [
   {
     title: "Kamar",
     path: "/rooms",
+    ...master,
     fields: [
       { name: "room_number", label: "Nomor kamar", type: "text", required: true, column: true },
       {
@@ -79,6 +97,7 @@ export const resources: Resource[] = [
   {
     title: "Tipe Kamar",
     path: "/room-types",
+    ...master,
     fields: [
       { name: "code", label: "Kode", type: "text", required: true, column: true },
       { name: "name", label: "Nama", type: "text", required: true, column: true },
@@ -108,6 +127,7 @@ export const resources: Resource[] = [
   {
     title: "Lantai",
     path: "/floors",
+    ...master,
     fields: [
       {
         name: "building_id",
@@ -125,6 +145,7 @@ export const resources: Resource[] = [
   {
     title: "Gedung",
     path: "/buildings",
+    ...master,
     fields: [
       { name: "code", label: "Kode", type: "text", required: true, column: true },
       { name: "name", label: "Nama", type: "text", required: true, column: true },
@@ -135,6 +156,7 @@ export const resources: Resource[] = [
   {
     title: "Profil Hotel",
     path: "/property",
+    ...master,
     single: true,
     fields: [
       { name: "code", label: "Kode properti", type: "text", required: true },
@@ -149,6 +171,53 @@ export const resources: Resource[] = [
       { name: "inspection_required", label: "Inspeksi kamar wajib", type: "checkbox" },
       { name: "stayover_daily", label: "Stayover cleaning harian", type: "checkbox" },
       { name: "block_unpaid_checkout", label: "Blokir checkout belum lunas", type: "checkbox" },
+    ],
+  },
+  {
+    title: "User",
+    path: "/users",
+    read: "admin.user.manage",
+    write: "admin.user.manage",
+    fields: [
+      { name: "username", label: "Username", type: "text", required: true, createOnly: true, column: true },
+      { name: "full_name", label: "Nama lengkap", type: "text", required: true, column: true },
+      {
+        name: "password",
+        label: "Password",
+        type: "password",
+        required: "create",
+        hint: "Minimal 8 karakter. Saat mengubah user, kosongkan jika password tidak direset.",
+      },
+      { ...active, editOnly: true },
+      {
+        name: "role_ids",
+        label: "Role",
+        type: "multi",
+        source: { path: "/roles", label: (row) => String(row.name) },
+        column: true,
+      },
+    ],
+  },
+  {
+    title: "Role",
+    path: "/roles",
+    read: "admin.role.manage",
+    write: "admin.role.manage",
+    fields: [
+      { name: "code", label: "Kode", type: "text", required: true, createOnly: true, column: true },
+      { name: "name", label: "Nama", type: "text", required: true, column: true },
+      { ...active, editOnly: true },
+      {
+        name: "permissions",
+        label: "Permission",
+        type: "multi",
+        source: {
+          path: "/permissions",
+          key: "code",
+          label: (row) => String(row.description),
+          group: (row) => String(row.module),
+        },
+      },
     ],
   },
 ];

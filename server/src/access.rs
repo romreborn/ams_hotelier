@@ -20,8 +20,9 @@ pub const PROPERTY_HEADER: &str = "x-property-id";
 
 /// A request with a valid session of an active user.
 pub struct CurrentUser {
-    id: Uuid,
-    workstation: Option<String>,
+    pub id: Uuid,
+    pub session_id: Uuid,
+    pub workstation: Option<String>,
 }
 
 impl FromRequestParts<PgPool> for CurrentUser {
@@ -29,8 +30,8 @@ impl FromRequestParts<PgPool> for CurrentUser {
 
     async fn from_request_parts(parts: &mut Parts, pool: &PgPool) -> Result<Self, ApiError> {
         let token = bearer_token(&parts.headers).ok_or(ApiError::Unauthorized)?;
-        let (id, workstation): (Uuid, Option<String>) = sqlx::query_as(
-            "SELECT u.id, s.workstation FROM sessions s JOIN users u ON u.id = s.user_id
+        let (id, session_id, workstation): (Uuid, Uuid, Option<String>) = sqlx::query_as(
+            "SELECT u.id, s.id, s.workstation FROM sessions s JOIN users u ON u.id = s.user_id
              WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > now()
                AND u.is_active",
         )
@@ -38,7 +39,11 @@ impl FromRequestParts<PgPool> for CurrentUser {
         .fetch_optional(pool)
         .await?
         .ok_or(ApiError::Unauthorized)?;
-        Ok(Self { id, workstation })
+        Ok(Self {
+            id,
+            session_id,
+            workstation,
+        })
     }
 }
 

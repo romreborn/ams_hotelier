@@ -162,3 +162,25 @@ td {
   color: #14602c;
   border-radius: 4px;
 }
+
+fieldset {
+  grid-column: 1 / -1;
+  border: 1px solid #dde1e8;
+  border-radius: 4px;
+}
+
+.groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.groups strong {
+  display: block;
+  margin-bottom: 4px;
+  text-transform: capitalize;
+}
+
+small {
+  color: #5a6575;
+}

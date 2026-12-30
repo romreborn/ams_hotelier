@@ -2,7 +2,8 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { api, ApiError, Row, Session } from "./api";
 import type { Field, Lookups, Resource } from "./resources";
 
-type Values = Record<string, string | boolean>;
+type Value = string | boolean | string[];
+type Values = Record<string, Value>;
 
 interface Props {
   resource: Resource;
@@ -17,6 +18,7 @@ function toValues(fields: Field[], row: Row | null): Values {
     fields.map((field) => {
       const value = row ? row[field.name] : field.initial;
       if (field.type === "checkbox") return [field.name, value === true];
+      if (field.type === "multi") return [field.name, Array.isArray(value) ? value.map(String).sort() : []];
       return [field.name, value === null || value === undefined ? "" : String(value)];
     }),
   );
@@ -27,8 +29,9 @@ function toBody(fields: Field[], values: Values, row: Row | null): Row {
   const before = row ? toValues(fields, row) : null;
   const body: Row = {};
   for (const field of fields) {
+    if (!row && field.editOnly) continue;
     const value = values[field.name];
-    if (before ? value === before[field.name] : value === "") continue;
+    if (before ? String(value) === String(before[field.name]) : value === "") continue;
     if (value === "") body[field.name] = null;
     else body[field.name] = field.type === "number" ? Number(value) : value;
   }
@@ -36,18 +39,63 @@ function toBody(fields: Field[], values: Values, row: Row | null): Row {
   return body;
 }
 
-function choices(field: Field, lookups: Lookups): [string, string][] {
-  if (field.options) return field.options;
+interface Choice {
+  key: string;
+  label: string;
+  group: string;
+}
+
+function choices(field: Field, lookups: Lookups): Choice[] {
+  if (field.options) return field.options.map(([key, label]) => ({ key, label, group: "" }));
   const source = field.source;
   if (!source) return [];
-  return (lookups[source.path] ?? []).map((row) => [String(row.id), source.label(row, lookups)]);
+  return (lookups[source.path] ?? []).map((row) => ({
+    key: String(row[source.key ?? "id"]),
+    label: source.label(row, lookups),
+    group: source.group?.(row) ?? "",
+  }));
+}
+
+function MultiChoice({ field, lookups, value, disabled, onChange }: {
+  field: Field;
+  lookups: Lookups;
+  value: string[];
+  disabled: boolean;
+  onChange: (next: string[]) => void;
+}) {
+  const all = choices(field, lookups);
+  const groups = [...new Set(all.map((c) => c.group))];
+  const toggle = (key: string) =>
+    onChange((value.includes(key) ? value.filter((v) => v !== key) : [...value, key]).sort());
+  return (
+    <fieldset disabled={disabled}>
+      <legend>{field.label}</legend>
+      <div className="groups">
+        {groups.map((group) => (
+          <div key={group}>
+            {group && <strong>{group}</strong>}
+            {all.filter((c) => c.group === group).map((c) => (
+              <label key={c.key} className="checkbox">
+                <span>{c.label}</span>
+                <input type="checkbox" name={field.name} value={c.key} checked={value.includes(c.key)} onChange={() => toggle(c.key)} />
+              </label>
+            ))}
+          </div>
+        ))}
+      </div>
+    </fieldset>
+  );
 }
 
 function cell(field: Field, row: Row, lookups: Lookups): string {
   const value = row[field.name];
   if (field.type === "checkbox") return value ? "Ya" : "Tidak";
   if (field.type === "select") {
-    return choices(field, lookups).find(([id]) => id === value)?.[1] ?? "-";
+    return choices(field, lookups).find((c) => c.key === value)?.label ?? "-";
+  }
+  if (field.type === "multi") {
+    const keys = Array.isArray(value) ? value.map(String) : [];
+    return choices(field, lookups).filter((c) => keys.includes(c.key)).map((c) => c.label).join(", ") || "-";
   }
   return value === null ? "-" : String(value);
 }
@@ -136,7 +184,7 @@ export default function Master({ resource, session, canWrite, online, onExpired 
       <header className="title">
         <h2>{resource.title}</h2>
         {!resource.single && canWrite && (
-          <button onClick={() => open(null)} disabled={!online}>
+          <button onClick={() => open(null)} disabled={!online || loading}>
             Tambah
           </button>
         )}
@@ -153,15 +201,20 @@ export default function Master({ resource, session, canWrite, online, onExpired 
         <form onSubmit={save}>
           {!resource.single && <h3>{editing.row ? "Ubah data" : "Data baru"}</h3>}
           <div className="fields">
-            {resource.fields.map((field) => {
+            {resource.fields.filter((f) => editing.row || !f.editOnly).map((field) => {
               const value = editing.values[field.name];
-              const set = (next: string | boolean) =>
+              const set = (next: Value) =>
                 setEditing({ ...editing, values: { ...editing.values, [field.name]: next } });
               const common = {
                 name: field.name,
-                required: field.required,
-                disabled: !canWrite,
+                required: field.required === true || (field.required === "create" && !editing.row),
+                disabled: !canWrite || (field.createOnly === true && editing.row !== null),
               };
+              if (field.type === "multi") {
+                return (
+                  <MultiChoice key={field.name} field={field} lookups={lookups} value={value as string[]} disabled={!canWrite} onChange={set} />
+                );
+              }
               return (
                 <label key={field.name} className={field.type}>
                   <span>{field.label}</span>
@@ -170,15 +223,16 @@ export default function Master({ resource, session, canWrite, online, onExpired 
                   ) : field.type === "select" ? (
                     <select {...common} value={String(value)} onChange={(e) => set(e.target.value)}>
                       <option value="">Pilih...</option>
-                      {choices(field, lookups).map(([id, label]) => (
-                        <option key={id} value={id}>{label}</option>
+                      {choices(field, lookups).map((c) => (
+                        <option key={c.key} value={c.key}>{c.label}</option>
                       ))}
                     </select>
                   ) : field.type === "textarea" ? (
                     <textarea {...common} value={String(value)} onChange={(e) => set(e.target.value)} />
                   ) : (
-                    <input {...common} type={field.type} step={field.type === "number" ? "any" : undefined} value={String(value)} onChange={(e) => set(e.target.value)} />
+                    <input {...common} type={field.type} step={field.type === "number" ? "any" : undefined} autoComplete={field.type === "password" ? "new-password" : "off"} value={String(value)} onChange={(e) => set(e.target.value)} />
                   )}
+                  {field.hint && <small>{field.hint}</small>}
                 </label>
               );
             })}

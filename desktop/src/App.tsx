@@ -1,6 +1,7 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { api, Session } from "./api";
 import Master from "./Master";
+import Password from "./Password";
 import { resources } from "./resources";
 
 interface Property {
@@ -18,6 +19,8 @@ interface SignedIn {
 }
 
 const SERVER_KEY = "ams.server";
+/** Path of the change password screen, which is not a master resource. */
+const PASSWORD = "password";
 
 function Login({ notice, onDone }: { notice: string; onDone: (user: SignedIn) => void }) {
   const [server, setServer] = useState(localStorage.getItem(SERVER_KEY) ?? "http://127.0.0.1:8080");
@@ -100,7 +103,8 @@ function Shell({ user, onSignOut }: { user: SignedIn; onSignOut: (notice: string
   const [path, setPath] = useState(resources[0].path);
   const online = useOnline(user.server);
   const property = user.properties.find((p) => p.id === propertyId) ?? user.properties[0];
-  const resource = resources.find((r) => r.path === path) ?? resources[0];
+  const visible = resources.filter((r) => property.permissions.includes(r.read));
+  const resource = visible.find((r) => r.path === path) ?? visible[0];
 
   // A new object only when the property changes, so screens do not reload on every render.
   const [session, setSession] = useState<Session>({ server: user.server, token: user.token, propertyId });
@@ -118,18 +122,15 @@ function Shell({ user, onSignOut }: { user: SignedIn; onSignOut: (notice: string
     }
   }
 
-  const canRead = property.permissions.includes("room.view");
-
   return (
     <div className="shell">
       <nav>
         <strong>AMS Hotelier</strong>
-        {canRead &&
-          resources.map((r) => (
-            <button key={r.path} className={r.path === path ? "current" : ""} onClick={() => setPath(r.path)}>
-              {r.title}
-            </button>
-          ))}
+        {visible.map((r) => (
+          <button key={r.path} className={path !== PASSWORD && r === resource ? "current" : ""} onClick={() => setPath(r.path)}>
+            {r.title}
+          </button>
+        ))}
         <div className="who">
           {user.properties.length > 1 ? (
             <select value={propertyId} onChange={(e) => setPropertyId(e.target.value)}>
@@ -144,6 +145,7 @@ function Shell({ user, onSignOut }: { user: SignedIn; onSignOut: (notice: string
           <span className={online ? "online" : "offline"}>
             {online ? "Server terhubung" : "Server terputus"}
           </span>
+          <button className={path === PASSWORD ? "current" : ""} onClick={() => setPath(PASSWORD)}>Ganti password</button>
           <button onClick={() => void logout()}>Keluar</button>
         </div>
       </nav>
@@ -153,12 +155,14 @@ function Shell({ user, onSignOut }: { user: SignedIn; onSignOut: (notice: string
             Server tidak dapat dijangkau. Data yang tampil mungkin sudah lama dan perubahan dinonaktifkan.
           </p>
         )}
-        {canRead ? (
+        {path === PASSWORD ? (
+          <Password session={session} online={online} onExpired={expired} />
+        ) : resource ? (
           <Master
             key={`${propertyId}${resource.path}`}
             resource={resource}
             session={session}
-            canWrite={property.permissions.includes("room.master.manage")}
+            canWrite={property.permissions.includes(resource.write)}
             online={online}
             onExpired={expired}
           />

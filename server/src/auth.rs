@@ -14,7 +14,7 @@ use sha2::{Digest, Sha256};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
-use crate::ApiError;
+use crate::{ApiError, access::CurrentUser};
 
 // The lock and session durations are written in the SQL below.
 const MAX_FAILED_LOGINS: i16 = 5;
@@ -81,21 +81,7 @@ pub async fn login(
 
     if locked || !active || !password_ok {
         if active && !locked {
-            let lock_now = failed + 1 >= MAX_FAILED_LOGINS;
-            sqlx::query(
-                "UPDATE users SET
-                    failed_login_count = CASE WHEN $2 THEN 0 ELSE failed_login_count + 1 END,
-                    locked_until = CASE WHEN $2 THEN now() + interval '15 minutes'
-                                        ELSE locked_until END
-                 WHERE id = $1",
-            )
-            .bind(id)
-            .bind(lock_now)
-            .execute(&mut *tx)
-            .await?;
-            if lock_now {
-                audit(&mut tx, "ACCOUNT_LOCKED", Some(id), None, workstation).await?;
-            }
+            count_failure(&mut tx, id, failed, workstation).await?;
         }
         audit(&mut tx, "LOGIN_FAILED", Some(id), None, workstation).await?;
         tx.commit().await?;
@@ -130,6 +116,115 @@ pub async fn login(
             full_name,
         },
     }))
+}
+
+/// Counts a wrong password, and locks the account at the limit.
+/// The caller must hold the row lock on the user.
+async fn count_failure(
+    conn: &mut PgConnection,
+    id: Uuid,
+    failed: i16,
+    workstation: Option<&str>,
+) -> Result<(), sqlx::Error> {
+    let lock_now = failed + 1 >= MAX_FAILED_LOGINS;
+    sqlx::query(
+        "UPDATE users SET
+            failed_login_count = CASE WHEN $2 THEN 0 ELSE failed_login_count + 1 END,
+            locked_until = CASE WHEN $2 THEN now() + interval '15 minutes'
+                                ELSE locked_until END
+         WHERE id = $1",
+    )
+    .bind(id)
+    .bind(lock_now)
+    .execute(&mut *conn)
+    .await?;
+    if lock_now {
+        audit(conn, "ACCOUNT_LOCKED", Some(id), None, workstation).await?;
+    }
+    Ok(())
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PasswordChange {
+    current_password: String,
+    new_password: String,
+}
+
+/// Changes the caller's own password and ends their other sessions.
+/// Wrong guesses count toward the lockout, so an unattended session cannot be used to guess.
+pub async fn change_password(
+    user: CurrentUser,
+    State(pool): State<PgPool>,
+    body: Result<Json<PasswordChange>, JsonRejection>,
+) -> Result<StatusCode, ApiError> {
+    let Ok(Json(req)) = body else {
+        return Err(ApiError::Validation("Body request tidak valid."));
+    };
+    if req.current_password.len() > MAX_PASSWORD {
+        return Err(ApiError::Validation("Password saat ini salah."));
+    }
+    if req.current_password == req.new_password {
+        return Err(ApiError::Validation(
+            "Password baru harus berbeda dari password saat ini.",
+        ));
+    }
+    let new_hash = hash_password(req.new_password).await?;
+    let workstation = user.workstation.as_deref();
+
+    let mut tx = pool.begin().await?;
+    let (stored, failed, locked): (String, i16, bool) = sqlx::query_as(
+        "SELECT password_hash, failed_login_count, coalesce(locked_until > now(), false)
+         FROM users WHERE id = $1 FOR UPDATE",
+    )
+    .bind(user.id)
+    .fetch_one(&mut *tx)
+    .await?;
+    if locked {
+        return Err(ApiError::Rule(
+            "Akun terkunci sementara karena terlalu banyak percobaan. Coba lagi nanti.",
+        ));
+    }
+    if !verify_password(req.current_password, Some(stored)).await? {
+        count_failure(&mut tx, user.id, failed, workstation).await?;
+        audit(
+            &mut tx,
+            "PASSWORD_CHANGE_FAILED",
+            Some(user.id),
+            Some(user.id),
+            workstation,
+        )
+        .await?;
+        tx.commit().await?;
+        return Err(ApiError::Validation("Password saat ini salah."));
+    }
+    sqlx::query(
+        "UPDATE users SET password_hash = $2, failed_login_count = 0,
+                version = version + 1, updated_at = now()
+         WHERE id = $1",
+    )
+    .bind(user.id)
+    .bind(new_hash)
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query(
+        "UPDATE sessions SET revoked_at = now()
+         WHERE user_id = $1 AND id <> $2 AND revoked_at IS NULL",
+    )
+    .bind(user.id)
+    .bind(user.session_id)
+    .execute(&mut *tx)
+    .await?;
+    audit(
+        &mut tx,
+        "PASSWORD_CHANGED",
+        Some(user.id),
+        Some(user.id),
+        workstation,
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 pub async fn logout(
@@ -436,5 +531,54 @@ mod tests {
         .await
         .unwrap();
         assert!(try_logout(&pool, &old.token).await.is_err());
+    }
+
+    #[sqlx::test]
+    async fn change_own_password(pool: PgPool) {
+        use crate::testing::Client;
+        use serde_json::json;
+
+        let here = Client::admin(&pool).await;
+        let elsewhere = here.login_as("admin", "rahasia-123").await;
+        let change = |current: &'static str, new: &'static str| {
+            here.post(
+                "/api/v1/auth/password",
+                json!({"current_password": current, "new_password": new}),
+            )
+        };
+
+        assert_eq!(
+            change("rahasia-123", "pendek").await.0,
+            StatusCode::BAD_REQUEST
+        );
+        assert_eq!(
+            change("rahasia-123", "rahasia-123").await.0,
+            StatusCode::BAD_REQUEST
+        );
+        assert_eq!(elsewhere.get("/api/v1/auth/me").await.0, StatusCode::OK);
+
+        let (status, _) = change("rahasia-123", "baru-rahasia").await;
+        assert_eq!(status, StatusCode::NO_CONTENT);
+        // This session stays, the other one ends.
+        assert_eq!(here.get("/api/v1/auth/me").await.0, StatusCode::OK);
+        assert_eq!(
+            elsewhere.get("/api/v1/auth/me").await.0,
+            StatusCode::UNAUTHORIZED
+        );
+        assert!(try_login(&pool, "admin", "rahasia-123").await.is_err());
+        assert!(try_login(&pool, "admin", "baru-rahasia").await.is_ok());
+
+        // Guessing the current password locks the account.
+        for _ in 0..5 {
+            assert_eq!(
+                change("tebakan-123", "lain-rahasia").await.0,
+                StatusCode::BAD_REQUEST
+            );
+        }
+        assert_eq!(
+            change("baru-rahasia", "lain-rahasia").await.0,
+            StatusCode::CONFLICT
+        );
+        assert!(try_login(&pool, "admin", "baru-rahasia").await.is_err());
     }
 }

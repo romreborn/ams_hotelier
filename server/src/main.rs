@@ -163,6 +163,7 @@ fn app(pool: PgPool) -> Router {
         .route("/api/v1/auth/login", post(auth::login))
         .route("/api/v1/auth/logout", post(auth::logout))
         .route("/api/v1/auth/me", get(access::me))
+        .route("/api/v1/auth/password", post(auth::change_password))
         .merge(admin::routes())
         .merge(master::routes())
         .layer(cors())
